@@ -1,0 +1,23 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: |
+          python -m unittest agents/test_guardrails.py agents/test_attack_mapper.py \
+            agents/test_posture_findings.py agents/test_gateway.py
+          python -m unittest evals/test_run_live_eval.py
+      - name: Scripted injection eval is current
+        run: |
+          python evals/run_injection_eval.py
+          git diff --exit-code evals/RESULTS.md
