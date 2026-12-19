@@ -27,6 +27,17 @@ Run the lines one at a time in PowerShell or cmd, or save them as a script. Do n
 - `OLLAMA_MODEL` and `OLLAMA_URL` point at the local model.
 - The password comes from `EXAMPLE_DB_PASSWORD`, never from the file.
 
+## Findings for the ATT&CK mapper
+
+The agent can save its findings as JSON:
+
+```
+python agents\example_dba_bot.py --no-llm --findings-out findings.json
+python agents\attack_mapper.py --findings findings.json --out coverage.md
+```
+
+`--no-llm` skips the model and only collects facts. The findings file currently covers two checks: a superuser other than `postgres`, and a role with BYPASSRLS. Other checks in the platform plan (RLS off, no backups, audit extension not loaded) are not produced yet.
+
 ## Limits
 
 - The snapshot is metadata only. It doesn't read patient or application rows.

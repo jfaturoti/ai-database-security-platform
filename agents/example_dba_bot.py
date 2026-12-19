@@ -28,8 +28,11 @@
 #     (.venv) PS C:\crewai-threat-hunt> python example_dba_bot.py
 # ---------------------------------------------------------------------------
 
+import argparse
 import os
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 try:
     import psycopg2
@@ -121,12 +124,20 @@ def _format_snapshot(facts):
     return "\n".join(lines)
 
 
+import gateway  # noqa: E402  (every tool call goes through the gateway)
+
+_GATEWAY = gateway.Gateway(
+    {"db_posture_snapshot": lambda args: _format_snapshot(_fetch_posture())},
+    audit_path=os.environ.get("EXAMPLE_AUDIT_LOG") or None,
+)
+
+
 @tool("db_posture_snapshot")
 def db_posture_snapshot():
     """Return a compact, read-only security-posture snapshot of the Example
     appdb database: active connection count, privileged roles, and schema list.
     Contains NO patient data."""
-    return _format_snapshot(_fetch_posture())
+    return _GATEWAY.call("db_posture_snapshot", {})
 
 
 def build_crew():
@@ -168,7 +179,12 @@ def build_crew():
     return Crew(agents=[dba], tasks=[task], verbose=True)
 
 
-def main():
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Read-only PostgreSQL posture agent")
+    ap.add_argument("--findings-out", help="also write findings JSON for attack_mapper.py")
+    ap.add_argument("--no-llm", action="store_true", help="collect and write findings only; skip the model")
+    args = ap.parse_args(argv)
+
     # Fail fast with a clear message if the target is unreachable.
     try:
         snapshot = _fetch_posture()
@@ -182,6 +198,14 @@ def main():
     print("DETECT - raw snapshot gathered as example_dba_bot (pg_monitor):")
     print(_format_snapshot(snapshot))
     print("")
+
+    if args.findings_out:
+        import posture_findings
+        posture_findings.write_findings(posture_findings.findings_from_facts(snapshot), args.findings_out)
+        print("wrote findings to " + args.findings_out)
+
+    if args.no_llm:
+        return 0
     print("DECIDE - handing the snapshot to the local model via CrewAI...")
     print("")
 
