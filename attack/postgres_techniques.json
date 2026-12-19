@@ -1,0 +1,26 @@
+{
+  "attack_version": "unverified: confirm against the STIX bundle you download",
+  "note": "Curated subset. IDs were written from memory and must be confirmed with: python3 agents/attack_mapper.py --stix <enterprise-attack.json> --check",
+  "techniques": [
+    {"id": "T1078", "name": "Valid Accounts", "tactic": "Initial Access, Persistence, Privilege Escalation", "pg_relevance": "Privileged or RLS-bypassing roles that an attacker could log in with"},
+    {"id": "T1110", "name": "Brute Force", "tactic": "Credential Access", "pg_relevance": "Password logins reachable from untrusted networks"},
+    {"id": "T1552.001", "name": "Credentials In Files", "tactic": "Credential Access", "pg_relevance": "Passwords stored in scripts, temp files, or config"},
+    {"id": "T1040", "name": "Network Sniffing", "tactic": "Credential Access, Discovery", "pg_relevance": "Non-TLS client connections that expose credentials on the wire"},
+    {"id": "T1213.006", "name": "Data from Information Repositories: Databases", "tactic": "Collection", "pg_relevance": "Bulk reads of tables that row-level security should limit"},
+    {"id": "T1048", "name": "Exfiltration Over Alternative Protocol", "tactic": "Exfiltration", "pg_relevance": "Large result sets or COPY-to-file used to move data out"},
+    {"id": "T1505.001", "name": "Server Software Component: SQL Stored Procedures", "tactic": "Persistence", "pg_relevance": "Functions or procedures created by unexpected roles"},
+    {"id": "T1562", "name": "Impair Defenses", "tactic": "Defense Evasion", "pg_relevance": "Audit extensions or logging that are not loaded or are disabled"},
+    {"id": "T1490", "name": "Inhibit System Recovery", "tactic": "Impact", "pg_relevance": "No backups, so recovery after destructive activity is not possible"}
+  ],
+  "finding_map": {
+    "superuser_present": ["T1078"],
+    "bypassrls_role": ["T1078", "T1213.006"],
+    "remote_nontls_hba": ["T1040", "T1110"],
+    "placeholder_password_file": ["T1552.001"],
+    "rls_disabled": ["T1213.006"],
+    "audit_extension_not_loaded": ["T1562"],
+    "no_backups": ["T1490"],
+    "new_function_unexpected_role": ["T1505.001"],
+    "bulk_export_query": ["T1048", "T1213.006"]
+  }
+}
