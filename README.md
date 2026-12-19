@@ -1,30 +1,45 @@
-# ai-database-security-platform
+# DBA posture agent (example)
 
-An experiment in using locally deployed LLMs to help with PostgreSQL security work: posture checks, compliance-style review, and drafting remediation guidance. A human reviews every finding.
+A read-only PostgreSQL posture check. It connects as a least-privilege monitoring role, takes a small snapshot of connections, privileged roles, and schemas, and asks a local model (Ollama) to summarize it and flag anything to review.
 
-## Status
+## What it can see
 
-| Area | Status |
-|---|---|
-| DBA posture agent (`agents/example_dba_bot.py`) | Written, not yet run against a live database in this repo |
-| Threat detection on logs | Planned |
-| Compliance validation | Planned |
-| Incident response | Planned |
-| Offensive security testing | Planned, with the guardrails below |
+The role needs only the built-in `pg_monitor` role. It reads catalog and monitoring views, not table data. Use a dedicated role for this, not a superuser or an application role.
 
-## DBA posture agent
+## Setup (Windows, Python 3.10 to 3.13)
 
-The agent connects as a least-privilege monitoring role (`pg_monitor`), takes a small snapshot of connections, privileged roles, and schemas, and asks a local model (Ollama) to summarize it. It reads catalog and monitoring views, not table data.
+CrewAI requires Python 3.10 to 3.13.
 
-Setup and settings are in [`agents/README.md`](agents/README.md).
+```
+py -3.13 -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+set EXAMPLE_DB_PASSWORD=your-role-password
+ollama pull qwen3:14b
+python agents\example_dba_bot.py
+```
 
-## Guardrails
+Run the lines one at a time in PowerShell or cmd, or save them as a script. Do not paste the whole block into PowerShell line by line.
 
-- **Authorization first.** Any testing feature will run only against databases the owner has authorized in writing, and it will check a scope file before every test.
-- **Read-only by default.** Current agents do not change database state.
-- **Credentials stay out of code.** Passwords come from environment variables. `.env` is ignored by git.
-- **Model output is a draft.** Findings go to a person for review. They don't drive access decisions by themselves.
+## Settings to check
 
-## Not claimed
+- `TARGET` in `example_dba_bot.py` holds the host, port, database, and role. Change them for your environment.
+- `OLLAMA_MODEL` and `OLLAMA_URL` point at the local model.
+- The password comes from `EXAMPLE_DB_PASSWORD`, never from the file.
 
-This project does not replace SOC analysts or DBA monitoring. It may help with triage and drafting, but it has not been evaluated against real incident data, and no performance or detection-rate figures are published here.
+## Findings for the ATT&CK mapper
+
+The agent can save its findings as JSON:
+
+```
+python agents\example_dba_bot.py --no-llm --findings-out findings.json
+python agents\attack_mapper.py --findings findings.json --out coverage.md
+```
+
+`--no-llm` skips the model and only collects facts. The findings file currently covers two checks: a superuser other than `postgres`, and a role with BYPASSRLS. Other checks in the platform plan (RLS off, no backups, audit extension not loaded) are not produced yet.
+
+## Limits
+
+- The snapshot is metadata only. It doesn't read patient or application rows.
+- The model's report is a draft for a human to review. It is not a verdict and should not drive access decisions by itself.
+- This has not been run against a live database in this repo yet.
