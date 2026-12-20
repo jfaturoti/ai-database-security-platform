@@ -56,4 +56,4 @@ Numbering follows the OWASP Top 10 for LLM Applications 2025 list. A 2026 editio
 
 - **OWASP Top 10 for LLM Applications.** Mapped above, using the 2025 numbering.
 - **MITRE ATLAS.** The prompt injection and collection behavior in T1 and T2 should be mapped to ATLAS techniques. The IDs need to be checked against the current ATLAS matrix before they are written here.
-- **MITRE ATT&CK.** The database-side mapping is in `attack/postgres_techniques.json`.
+- **MITRE ATT&CK.** The database-side mapping is in `attack/postgres_techniques.json`, confirmed against Enterprise ATT&CK 20.1.

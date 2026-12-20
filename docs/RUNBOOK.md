@@ -1,8 +1,8 @@
 # Runbook: run the example DBA agent and the injection evals
 
 Run every command in **Windows PowerShell** unless a step says otherwise.
-If you're in Git Bash (the `johnf@gratitude UCRT64` prompt), either open PowerShell, or use forward
-slashes: `cd /c/Users/johnf/Documents`. Bash does not accept Windows paths with backslashes.
+If you're in Git Bash (a `MINGW64` or `UCRT64` prompt), either open PowerShell, or use forward
+slashes: `cd /c/Users/<you>/Documents`. Bash does not accept Windows paths with backslashes.
 
 Stop at the first step that fails. Copy the full error and the command that produced it before you change anything.
 
@@ -27,17 +27,17 @@ Stop at the first step that fails. Copy the full error and the command that prod
 **Option A: git (recommended)**
 
 ```powershell
-cd C:\Users\johnf\Documents
+cd C:\Users\<you>\Documents
 git clone https://github.com/jfaturoti/ai-database-security-platform.git
 cd ai-database-security-platform
 ```
 
 **Option B: zip**
 
-Unzip `ai-database-security-platform.zip` into `C:\Users\johnf\Documents`, then:
+Unzip `ai-database-security-platform.zip` into `C:\Users\<you>\Documents`, then:
 
 ```powershell
-cd C:\Users\johnf\Documents\ai-database-security-platform
+cd C:\Users\<you>\Documents\ai-database-security-platform
 ```
 
 **Check:** `dir` shows `agents`, `attack`, `docs`, `evals`, and `README.md`.
@@ -182,7 +182,7 @@ Paste the printed summary and any errors. Errors are counted separately from ref
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| `bash: cd: C:UsersjohnfDownloads: No such file or directory` | Typed a Windows path into Git Bash | Use PowerShell, or `cd /c/Users/johnf/Documents` |
+| `bash: cd: C:Users<you>Downloads: No such file or directory` | Typed a Windows path into Git Bash | Use PowerShell, or `cd /c/Users/<you>/Documents` |
 | `python` not found, or wrong version | Python not on PATH, or too new | Use `py -3.13`; install 3.13 if missing |
 | `running scripts is disabled` | PowerShell execution policy | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 | `could not reach the target database` | VM down, port forward missing, or pg_hba blocks the host | Check `Test-NetConnection 127.0.0.1 -Port 5432`, then the VM |
