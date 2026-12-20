@@ -21,7 +21,7 @@ class AttackMapperTests(unittest.TestCase):
 
     def test_map_findings_labels_known_and_unknown(self):
         rows = am.map_findings([
-            {"finding": "bypassrls_role", "detail": "appadmin"},
+            {"finding": "bypassrls_role", "detail": "ops_bypass_role"},
             {"finding": "made_up_key", "detail": "x"},
         ], self.catalog)
         self.assertIn("T1078 Valid Accounts", rows[0]["techniques"])
