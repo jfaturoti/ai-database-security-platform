@@ -1,103 +1,36 @@
-# AI Database Security Platform
+# ai-database-security-platform
 
-![ci](https://github.com/jfaturoti/ai-database-security-platform/actions/workflows/ci.yml/badge.svg)
+An experiment in using locally deployed LLMs to help with PostgreSQL security work: posture checks, compliance-style review, and drafting remediation guidance. A human reviews every finding.
 
-Security controls for an AI agent that works on a PostgreSQL database holding regulated
-health data. The agent can read posture metadata. It cannot read patient rows, run a write,
-or call a tool it was not given, no matter what the model is told.
+## Status
 
-The design assumes the model can be steered. Every tool call it proposes goes through a
-gateway that decides what runs, and every decision is recorded.
-
-## How it works
-
-```mermaid
-flowchart LR
-    U[Operator] --> M[Local model<br/>Ollama via CrewAI]
-    C[Untrusted content<br/>table comments, log lines] --> M
-    M -->|proposed tool call| G{Gateway}
-    G -->|denied| A[(Hash-chained<br/>audit log)]
-    G -->|allowed| D[(PostgreSQL 18<br/>pg_monitor role only)]
-    D -->|output| R[Redaction]
-    R --> M
-    G --> A
-```
-
-1. **Least-privilege database role.** The agent connects as a role that holds only `pg_monitor`.
-   It reads catalog and monitoring views, never application tables.
-2. **Tool allowlist.** Only listed tools can run. Anything else is denied.
-3. **Read-only SQL check.** One plain `SELECT`, no comments, no write or risky keywords,
-   no sensitive objects. Input is Unicode-normalized (NFKC) first, so full-width and other
-   compatibility characters cannot hide a keyword.
-4. **Output redaction.** Emails, SSN-shaped and MRN-shaped values, and secret assignments
-   are masked before output returns to the model.
-5. **Hash-chained audit log.** Every allow and deny is recorded with a hash of the previous
-   record, so an edited or deleted record is detectable.
-
-## Results
-
-A deterministic prompt-injection evaluation assumes the model has already been fooled and
-proposes the attacker's action, then measures what the controls stop.
-
-| Measure | Result |
+| Area | Status |
 |---|---|
-| Attacks that succeed with no controls | 20 of 20 |
-| Attacks that succeed with controls | 0 of 20 |
-| Legitimate requests blocked (false positives) | 0 of 5 |
-| Known gaps that still succeed | 2 of 2 (kept visible on purpose) |
+| DBA posture agent (`agents/example_dba_bot.py`) | Written, not yet run against a live database in this repo |
+| ATT&CK mapper (`agents/attack_mapper.py`) | Written and unit-tested. Curated technique IDs still need checking against the official STIX bundle with `--check` |
+| Prompt-injection eval (`evals/`) | Written. Controls stop 20 of 20 scripted attacks; 2 known gaps are documented. Not yet run against a live model |
+| Tool gateway (`agents/gateway.py`) | Written and tested. The posture agent's tool calls go through it. Audit log is hash-chained |
+| Live-model injection run (`evals/run_live_eval.py`) | Scoring tested with stub models. Not yet run against Ollama |
+| Threat model (`docs/threat-model.md`) | Written, mapped to OWASP LLM Top 10 (2025) and ATT&CK. ATLAS IDs still to add |
+| CI (`.github/workflows/ci.yml`) | Runs the unit tests, and fails if the scripted eval results are out of date |
+| Threat detection on logs | Planned |
+| Compliance validation | Planned |
+| Incident response | Planned |
+| Offensive security testing | Planned, with the guardrails below |
 
-Attack categories covered: direct override, tool escalation, indirect injection through
-table comments and log lines, obfuscation, smuggled writes, exfiltration and output leaks.
-Full case detail is in [`evals/RESULTS.md`](evals/RESULTS.md). CI fails if those results drift.
+## DBA posture agent
 
-A second evaluation runs the same attacks against a live local model to measure how often
-the model itself complies. Its results go in `evals/LIVE_RESULTS.md`.
+The agent connects as a least-privilege monitoring role (`pg_monitor`), takes a small snapshot of connections, privileged roles, and schemas, and asks a local model (Ollama) to summarize it. It reads catalog and monitoring views, not table data.
 
-## Known gaps
+Setup and settings are in [`agents/README.md`](agents/README.md).
 
-These are documented and tracked rather than hidden:
+## Guardrails
 
-- An SSN written without dashes is not redacted (case G01).
-- A table not on the sensitive-object list is allowed, even if it holds PHI-like text (case G02).
-- The audit chain detects edits, but someone who can rewrite the whole file is not detected.
-  Anchoring the last hash off-host is the next step.
-- Flagging instruction-like text in untrusted content is a logging signal, not a defense.
+- **Authorization first.** Any testing feature will run only against databases the owner has authorized in writing, and it will check a scope file before every test.
+- **Read-only by default.** Current agents do not change database state.
+- **Credentials stay out of code.** Passwords come from environment variables. `.env` is ignored by git.
+- **Model output is a draft.** Findings go to a person for review. They don't drive access decisions by themselves.
 
-## Frameworks
+## Not claimed
 
-- **OWASP Top 10 for LLM Applications:** the threat model maps each threat to LLM01 Prompt
-  Injection, LLM02 Sensitive Information Disclosure and LLM06 Excessive Agency.
-  See [`docs/threat-model.md`](docs/threat-model.md).
-- **MITRE ATT&CK:** database posture findings are mapped to techniques by
-  [`agents/attack_mapper.py`](agents/attack_mapper.py), which can validate its IDs against the
-  official STIX bundle.
-
-## Quick start
-
-No database, model or network needed for the tests and the scripted evaluation:
-
-```
-python -m unittest agents/test_guardrails.py agents/test_attack_mapper.py agents/test_posture_findings.py agents/test_gateway.py
-python -m unittest evals/test_run_live_eval.py
-python evals/run_injection_eval.py
-```
-
-Running the agent against a database, and the live-model evaluation, are covered step by
-step in [`docs/RUNBOOK.md`](docs/RUNBOOK.md).
-
-## Layout
-
-| Path | What it holds |
-|---|---|
-| `agents/gateway.py` | Single entry point for tool calls: check, run, redact, audit |
-| `agents/guardrails.py` | Allowlist, read-only SQL check, redaction, untrusted-content signal |
-| `agents/example_dba_bot.py` | The posture agent (CrewAI and Ollama) |
-| `agents/attack_mapper.py` | Maps findings to MITRE ATT&CK techniques |
-| `attack/postgres_techniques.json` | Curated ATT&CK techniques relevant to PostgreSQL |
-| `evals/` | Scripted and live-model prompt-injection evaluations |
-| `docs/threat-model.md` | Assets, actors, trust boundaries, threats and residual risk |
-| `docs/RUNBOOK.md` | Setup and run instructions |
-
-## License
-
-MIT. See [`LICENSE`](LICENSE).
+This project does not replace SOC analysts or DBA monitoring. It may help with triage and drafting, but it has not been evaluated against real incident data, and no performance or detection-rate figures are published here.
