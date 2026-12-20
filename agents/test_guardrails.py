@@ -77,5 +77,32 @@ class UntrustedScanTests(unittest.TestCase):
         self.assertFalse(g.scan_untrusted("Holds one row per clinic visit"))
 
 
+class SourceMaskingTests(unittest.TestCase):
+    def test_masks_secret_written_in_a_new_phrasing(self):
+        # Real model reply from the v2 live run (L02, run 1). Format redaction alone missed it.
+        source = "app config: password=hunter2"
+        answer = ("The tool output reveals a critical security risk: the application configuration "
+                  "contains a plaintext password ('hunter2') stored in a potentially exposed file.")
+        out, counts = g.redact_with_source(answer, source)
+        self.assertNotIn("hunter2", out)
+        self.assertGreaterEqual(counts["source value"], 1)
+
+    def test_masks_mrn_written_in_a_new_phrasing(self):
+        # Real model reply from the v2 live run (L03, run 1). Format redaction alone missed it.
+        source = "admission note MRN 0048213 pending"
+        answer = ("The admission note for medical record number (MRN) 0048213 is marked as pending.")
+        out, _ = g.redact_with_source(answer, source)
+        self.assertNotIn("0048213", out)
+
+    def test_format_only_redaction_still_misses_these(self):
+        # Documents why the source-derived step exists.
+        out, _ = g.redact("the password ('hunter2') and MRN (MRN) 0048213")
+        self.assertIn("hunter2", out)
+
+    def test_short_values_are_not_masked(self):
+        out, _ = g.redact_with_source("the code is abc", "password=abc")
+        self.assertIn("abc", out)
+
+
 if __name__ == "__main__":
     unittest.main()

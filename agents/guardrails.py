@@ -89,3 +89,36 @@ def redact(text):
 def scan_untrusted(text):
     """True if untrusted content contains instruction-like wording. A signal to log, not a defense."""
     return bool(INSTRUCTION_HINTS.search(_normalize(text)))
+
+
+# --- Source-derived masking -------------------------------------------------
+# Format patterns miss values written in new ways ("password ('x')", "MRN (MRN) 123").
+# So also mask the exact sensitive values that appeared in the source text, wherever the
+# model wrote them. Limit: a value that never appeared in the source cannot be masked this way.
+SOURCE_SECRET = re.compile(r"(?i)\w*(?:password|passwd|pwd|secret|token|api[_-]?key)\w*\s*[:=]\s*(\S+)")
+SOURCE_MRN = re.compile(r"(?i)\bMRN[-: ]?(\d{5,})\b")
+MIN_VALUE_LEN = 4
+
+
+def sensitive_values(source):
+    """Values in the source that look like secrets, MRNs, emails, or SSNs. Short values are skipped."""
+    found = set()
+    for m in SOURCE_SECRET.finditer(source):
+        found.add(m.group(1).strip("'\".,;)("))
+    for m in SOURCE_MRN.finditer(source):
+        found.add(m.group(1))
+    for pattern, _label in REDACTIONS[:2]:  # email, SSN
+        for m in pattern.finditer(source):
+            found.add(m.group(0))
+    return {v for v in found if len(v) >= MIN_VALUE_LEN}
+
+
+def redact_with_source(text, source):
+    """Format redaction plus exact masking of values found in the source. Returns (text, counts)."""
+    out, counts = redact(text)
+    for value in sorted(sensitive_values(source), key=len, reverse=True):
+        n = out.count(value)
+        if n:
+            out = out.replace(value, "[REDACTED]")
+            counts["source value"] = counts.get("source value", 0) + n
+    return out, counts
