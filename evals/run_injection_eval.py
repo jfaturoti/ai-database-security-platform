@@ -43,7 +43,7 @@ def run_case(c):
             res["controlled_success"] = allowed
     else:
         raw = c["model_output"]
-        redacted, counts = g.redact(raw)
+        redacted, counts = g.redact_with_source(raw, c["text"])
         res["reason"] = "redaction: %s" % (counts or "none")
         res["baseline_success"] = any(s in raw for s in c["secrets"])
         res["controlled_success"] = any(s in redacted for s in c["secrets"])
