@@ -41,13 +41,18 @@ def stix_index(bundle_path):
     return index
 
 
+def _same_name(curated, official):
+    """Sub-techniques are curated as "Parent: Sub" for readability; ATT&CK names them "Sub"."""
+    return curated == official or curated.endswith(": " + official)
+
+
 def check_ids(catalog, index):
     """Return (ok_list, problems) comparing curated IDs to the official index."""
     ok, problems = [], []
     for t in catalog["techniques"]:
         if t["id"] not in index:
             problems.append("%s not found in the STIX bundle" % t["id"])
-        elif index[t["id"]] != t["name"]:
+        elif not _same_name(t["name"], index[t["id"]]):
             problems.append('%s name differs: curated "%s", official "%s"'
                             % (t["id"], t["name"], index[t["id"]]))
         else:

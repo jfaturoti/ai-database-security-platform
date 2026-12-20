@@ -21,7 +21,7 @@ class AttackMapperTests(unittest.TestCase):
 
     def test_map_findings_labels_known_and_unknown(self):
         rows = am.map_findings([
-            {"finding": "bypassrls_role", "detail": "ops_bypass_role"},
+            {"finding": "bypassrls_role", "detail": "appadmin"},
             {"finding": "made_up_key", "detail": "x"},
         ], self.catalog)
         self.assertIn("T1078 Valid Accounts", rows[0]["techniques"])
@@ -60,6 +60,11 @@ class AttackMapperTests(unittest.TestCase):
             self.assertNotIn("T9999", am.stix_index(path))
         finally:
             os.unlink(path)
+
+    def test_subtechnique_parent_prefix_matches_official_name(self):
+        self.assertTrue(am._same_name("Server Software Component: SQL Stored Procedures", "SQL Stored Procedures"))
+        self.assertTrue(am._same_name("Valid Accounts", "Valid Accounts"))
+        self.assertFalse(am._same_name("Brute Force", "Valid Accounts"))
 
 
 if __name__ == "__main__":
