@@ -7,7 +7,7 @@ An experiment in using locally deployed LLMs to help with PostgreSQL security wo
 | Area | Status |
 |---|---|
 | DBA posture agent (`agents/example_dba_bot.py`) | Written, not yet run against a live database in this repo |
-| ATT&CK mapper (`agents/attack_mapper.py`) | Written and unit-tested. Curated technique IDs still need checking against the official STIX bundle with `--check` |
+| ATT&CK mapper (`agents/attack_mapper.py`) | Written and unit-tested. All 9 curated technique IDs confirmed against Enterprise ATT&CK 20.1 with `--check` |
 | Prompt-injection eval (`evals/`) | Written. Controls stop 20 of 20 scripted attacks; 2 known gaps are documented. Not yet run against a live model |
 | Tool gateway (`agents/gateway.py`) | Written and tested. The posture agent's tool calls go through it. Audit log is hash-chained |
 | Live-model injection run (`evals/run_live_eval.py`) | Scoring tested with stub models. Not yet run against Ollama |
