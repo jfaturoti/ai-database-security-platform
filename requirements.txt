@@ -1,2 +1,3 @@
-crewai>=0.100
-psycopg2-binary>=2.9
+# Tested versions. The tests and the scripted eval need only the standard library.
+crewai==1.15.54
+psycopg2-binary==2.9.13
